@@ -33,6 +33,7 @@ export const READ_FNS = {
   dashShifts:     ['board', 90, false],
   dashApplicants: ['appl', 300, false],
   dashApplicant:  ['appl', 300, false],
+  dashHired:      ['appl', 300, false],  // Worker-only (D1_FNS): hired applicants, for the crew card
   dashConfigList: ['config', 600, false],
   dashImpounds:   ['lot', 300, false],
   dashImpound:    ['lot', 300, false],
@@ -129,7 +130,7 @@ export async function markTrusted(env, keyHash) {
  * comma list of fns to keep on Apps Script while the parity harness is still
  * out on them. Remove TOWOS_D1_URL and the edge is byte-for-byte the old one.
  */
-export const D1_FNS = ['dashInit', 'dashDay', 'dashShifts', 'dashConfigList', 'dashApplicants', 'dashApplicant', 'dashImpounds', 'dashImpound', 'dashAuction', 'dashDisposals', 'dashWalk', 'dashUnits'];
+export const D1_FNS = ['dashInit', 'dashDay', 'dashShifts', 'dashConfigList', 'dashApplicants', 'dashApplicant', 'dashImpounds', 'dashImpound', 'dashAuction', 'dashDisposals', 'dashWalk', 'dashUnits', 'dashHired'];
 
 /**
  * Phase 2 (2026-10-03): WRITES the Worker accepts. It validates against the mirror, patches D1 so

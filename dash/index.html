@@ -529,6 +529,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
   <button class="close" onclick="closeSheets()">&times;</button>
   <h3 id="dTitle"></h3>
   <div class="shsub" id="dSub"></div>
+  <button class="btn sm" id="dApp" style="display:none;margin:0 0 8px" onclick="openDriverApp()">View application</button>
   <label>Preferred name</label><input id="dPref" type="text">
   <label>Phone</label><input id="dPhone" type="tel" inputmode="tel">
   <div class="two">
@@ -643,7 +644,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 var API_URL   = "https://script.google.com/macros/s/AKfycbxB9ymqvQWNa86CM0AkSRHRsb0XZ14bHKS98wCw6pCEwDeUmvEPIVAdIvlPeuC39kizkQ/exec";
 var CLIENT_ID = "467184176739-4houlseq386a35ufvc4ed8p96q92pmug.apps.googleusercontent.com";
 var FORCE_LOGIN = false;
-var FE_VERSION  = '4.12';     // 4.12 Units tab (VINs; Worker dashUnits); 4.11 paints the board from a write's data.init (server 20 v3.19) instead of a forced dashInit; expects server v3.12+ (applicant endpoints); 4.3 consumes detail+lot from Lot writes (25 v1.2); 4.4 reads via the edge; 4.5 optimistic writes; 4.7 auction close-out (server 29 + 20 v3.16)
+var FE_VERSION  = '4.13';     // 4.13 crew card: View application for hired guys (Worker dashHired); 4.12 Units tab (VINs; Worker dashUnits); 4.11 paints the board from a write's data.init (server 20 v3.19) instead of a forced dashInit; expects server v3.12+ (applicant endpoints); 4.3 consumes detail+lot from Lot writes (25 v1.2); 4.4 reads via the edge; 4.5 optimistic writes; 4.7 auction close-out (server 29 + 20 v3.16)
 /* v4.4: the same-origin edge (Cloudflare Pages Function at /api, KV-backed)
    answers cached reads in tens of ms instead of Apps Script's ~2.6s wake-up.
    Writes pass through it untouched. If the edge is missing, unconfigured or
@@ -728,7 +729,7 @@ function toast(m,bad){
    runs the write a second time. That is how one internal note got appended
    twice on 2026-09-03. Names not in this map are treated as writes on purpose:
    the fail-safe direction is "don't repeat it". */
-var READ_FNS = { dashInit:1, dashDay:1, dashApplicants:1, dashApplicant:1,
+var READ_FNS = { dashInit:1, dashDay:1, dashApplicants:1, dashApplicant:1, dashHired:1,
                  dashShifts:1, dashConfigList:1, dashDiag:1,
                  dashImpounds:1, dashImpound:1, dashUnits:1 };
 
@@ -1214,7 +1215,27 @@ function openDriver(d){
   $('dSub').textContent=d.id;
   $('dPref').value=d.pref||''; $('dPhone').value=d.phone||''; $('dAlias').value='';
   fillSel('dRole',B.roles,d.role); fillSel('dTier',B.tiers,d.tier); fillSel('dStatus',B.statuses,d.status);
+  showDriverApp(d);
   openSheet('shDriver');
+}
+/* 4.13: a hired guy's application (Worker dashHired → dashApplicant). Matched on Driver_ID, else the phone. */
+var HIRED=null;
+function driverAppOf(d){
+  if(!HIRED) return null;
+  var ph=String(d.phone||'').replace(/\D/g,'').slice(-10);
+  return HIRED.filter(function(a){ return a.driverId===d.id })[0]
+      || (ph ? HIRED.filter(function(a){ return String(a.phone||'').replace(/\D/g,'').slice(-10)===ph })[0] : null) || null;
+}
+function showDriverApp(d){
+  var b=$('dApp'); if(!b) return;
+  var set=function(){ var a=driverAppOf(d); b.style.display=a?'':'none'; b.dataset.id=a?a.id:''; b.textContent=a?('View application'+(a.applied?' · applied '+a.applied:'')):'' };
+  if(HIRED){ set(); return }
+  b.style.display='none';
+  api('dashHired',[KEYV()],function(res){ HIRED=(res&&res.hired)||[]; if(editDriver===d) set() }, true);
+}
+function openDriverApp(){
+  var id=$('dApp').dataset.id; if(!id) return;
+  closeSheets(); openApplicant(id);
 }
 function saveDriver(){
   var p={ id:editDriver.id, pref:$('dPref').value.trim(), phone:$('dPhone').value.trim(),
