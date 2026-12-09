@@ -644,7 +644,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 var API_URL   = "https://script.google.com/macros/s/AKfycbxB9ymqvQWNa86CM0AkSRHRsb0XZ14bHKS98wCw6pCEwDeUmvEPIVAdIvlPeuC39kizkQ/exec";
 var CLIENT_ID = "467184176739-4houlseq386a35ufvc4ed8p96q92pmug.apps.googleusercontent.com";
 var FORCE_LOGIN = false;
-var FE_VERSION  = '4.13';     // 4.13 crew card: View application for hired guys (Worker dashHired); 4.12 Units tab (VINs; Worker dashUnits); 4.11 paints the board from a write's data.init (server 20 v3.19) instead of a forced dashInit; expects server v3.12+ (applicant endpoints); 4.3 consumes detail+lot from Lot writes (25 v1.2); 4.4 reads via the edge; 4.5 optimistic writes; 4.7 auction close-out (server 29 + 20 v3.16)
+var FE_VERSION  = '4.14';     // 4.14 Hire opens HQ's Hiring tab for that applicant; 4.13 crew card: View application for hired guys (Worker dashHired); 4.12 Units tab (VINs; Worker dashUnits); 4.11 paints the board from a write's data.init (server 20 v3.19) instead of a forced dashInit; expects server v3.12+ (applicant endpoints); 4.3 consumes detail+lot from Lot writes (25 v1.2); 4.4 reads via the edge; 4.5 optimistic writes; 4.7 auction close-out (server 29 + 20 v3.16)
 /* v4.4: the same-origin edge (Cloudflare Pages Function at /api, KV-backed)
    answers cached reads in tens of ms instead of Apps Script's ~2.6s wake-up.
    Writes pass through it untouched. If the edge is missing, unconfigured or
@@ -1619,16 +1619,14 @@ function uploadApplDoc(inp,kind){
   img.onerror=function(){ toast('Could not read that picture — try a JPG or PNG.',true) };
   img.src=url;
 }
+/* 4.14 (Fino 12/9): Hire happens on HQ's Hiring tab -- Towbook login, then the Driver record + DQF folder
+   (dashHire through the relay), then the welcome text to send. This opens that applicant there. */
+var HQ_HIRE='https://hq.mittendigital.org/#hire=';
 function doHire(){
-  var d=APDET;
-  confirmSheet({title:'Hire '+d.name+'?',okText:'Hire',
-    body:'Creates their Driver record, DQF folder and compliance checklist. This is the same path the sheet menu uses.'},
-    function(){
-      api('dashHire',[d.id,KEYV()],function(res){
-        toast(res.reply||'Hired'); closeSheets();
-        APPL=null; loadAppl(true); loadInit(true,true);
-      }, false, 'Hiring');
-    });
+  var d=APDET; if(!d) return;
+  var u=HQ_HIRE+encodeURIComponent(d.id), w=null;
+  try{ w=window.open(u,'_blank'); if(w) w.opener=null }catch(e){}
+  if(!w){ location.href=u }
 }
 
 /* ==========================================================
